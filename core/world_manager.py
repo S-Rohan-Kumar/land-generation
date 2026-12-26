@@ -21,17 +21,32 @@ class WorldManager:
         cx, cy = WorldManager.world_to_chunk(wx, wy)
         return wx - cx * CHUNK_SIZE, wy - cy * CHUNK_SIZE
 
-    def update(self, center_wx: float, center_wy: float) -> None:
+    def update(
+        self,
+        center_wx: float,
+        center_wy: float,
+        max_new_chunks: int | None = 1,
+    ) -> None:
         center_cx, center_cy = self.world_to_chunk(
             math.floor(center_wx), math.floor(center_wy)
         )
 
+        missing: list[tuple[int, int]] = []
         for cy in range(center_cy - RENDER_RADIUS, center_cy + RENDER_RADIUS + 1):
             for cx in range(center_cx - RENDER_RADIUS, center_cx + RENDER_RADIUS + 1):
                 if (cx, cy) not in self.chunks:
-                    chunk = Chunk(cx, cy)
-                    chunk.generate(self.biome_gen)
-                    self.chunks[(cx, cy)] = chunk
+                    missing.append((cx, cy))
+
+        missing.sort(
+            key=lambda pos: (pos[0] - center_cx) ** 2 + (pos[1] - center_cy) ** 2
+        )
+        if max_new_chunks is not None:
+            missing = missing[:max_new_chunks]
+
+        for cx, cy in missing:
+            chunk = Chunk(cx, cy)
+            chunk.generate(self.biome_gen)
+            self.chunks[(cx, cy)] = chunk
 
         self._evict_distant_chunks(center_cx, center_cy)
 

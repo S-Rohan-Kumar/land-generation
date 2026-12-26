@@ -1,3 +1,5 @@
+import numpy as np
+
 from generation.noise_generator import NoiseGenerator
 
 BIOME_COLORS: dict[str, tuple[int, int, int]] = {
@@ -53,3 +55,13 @@ class BiomeGenerator:
         temperature = max(0.0, raw_temp - max(0.0, elevation - 0.50) * 0.65)
         biome = classify_biome(elevation, temperature, moisture)
         return elevation, temperature, moisture, biome
+
+    def get_chunk_environment(
+        self, base_wx: int, base_wy: int, size: int
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        elevation = self.elevation_noise.sample_grid(base_wx, base_wy, size)
+        raw_temp = self.temperature_noise.sample_grid(base_wx, base_wy, size)
+        moisture = self.moisture_noise.sample_grid(base_wx, base_wy, size)
+        cooling = np.maximum(0.0, elevation - 0.50) * 0.65
+        temperature = np.maximum(0.0, raw_temp - cooling).astype(np.float32)
+        return elevation, temperature, moisture

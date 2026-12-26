@@ -1,1 +1,28 @@
-generation/_pycache_/*
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# IDE
+.vscode/
+
+# Environment variables
+.env
+.env.*
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+
+tests
+rendering
+persistence
