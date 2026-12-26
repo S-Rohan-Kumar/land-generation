@@ -10,3 +10,8 @@ BG_COLOR: tuple[int, int, int] = (20, 24, 32)
 # World & camera settings
 TILE_SIZE: int = 16
 CAMERA_SPEED: float = 15.0  # tiles per second
+
+# Chunk & world management settings
+CHUNK_SIZE: int = 32
+RENDER_RADIUS: int = 2
+MAX_ACTIVE_CHUNKS: int = 64

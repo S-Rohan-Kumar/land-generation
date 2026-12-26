@@ -2,30 +2,33 @@
 import math
 import pygame
 
-from config import BG_COLOR, FPS, SCREEN_HEIGHT, SCREEN_WIDTH, TILE_SIZE, WINDOW_TITLE
+from config import BG_COLOR, CHUNK_SIZE, FPS, SCREEN_HEIGHT, SCREEN_WIDTH, WINDOW_TITLE
 from core.camera import Camera
-from generation.biome_generator import BIOME_COLORS, BiomeGenerator
+from core.world_manager import WorldManager
+from generation.biome_generator import BiomeGenerator
 from generation.noise_generator import NoiseGenerator
 from generation.seed_manager import SeedManager
 
-def draw_biome_preview(
+
+def draw_world(
     screen: pygame.Surface,
     camera: Camera,
-    biome_gen: BiomeGenerator,
+    world_manager: WorldManager,
 ) -> None:
-    """Draw a fixed -25..25 tile region colored by biome."""
-    for wy in range(-25, 26):
-        for wx in range(-25, 26):
-            _, _, _, biome = biome_gen.get_environment(wx, wy)
-            color = BIOME_COLORS[biome]
-            sx, sy = camera.world_to_screen(wx, wy)
-            pygame.draw.rect(screen, color, (sx, sy, TILE_SIZE, TILE_SIZE))
+    """Blit all visible cached chunk surfaces."""
+    for chunk in world_manager.get_visible_chunks(camera.x, camera.y):
+        if chunk.surface is not None:
+            sx, sy = camera.world_to_screen(
+                chunk.chunk_x * CHUNK_SIZE, chunk.chunk_y * CHUNK_SIZE
+            )
+            screen.blit(chunk.surface, (sx, sy))
+
 
 def draw_hud(
     screen: pygame.Surface,
     font: pygame.font.Font,
     camera: Camera,
-    biome_gen: BiomeGenerator,
+    world_manager: WorldManager,
 ) -> None:
     """Draw a center crosshair and the inspected tile's environmental values."""
     cx, cy = SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2
@@ -34,11 +37,12 @@ def draw_hud(
 
     tile_x = math.floor(camera.x)
     tile_y = math.floor(camera.y)
-    elev, temp, moist, biome = biome_gen.get_environment(tile_x, tile_y)
+    elev, temp, moist, biome = world_manager.get_tile_info(tile_x, tile_y)
 
     text = (
         f"Pos: ({tile_x}, {tile_y}) | Biome: {biome} | "
-        f"Elev: {elev:.2f} | Temp: {temp:.2f} | Moist: {moist:.2f}"
+        f"Elev: {elev:.2f} | Temp: {temp:.2f} | Moist: {moist:.2f} | "
+        f"Chunks: {len(world_manager.chunks)}"
     )
     label = font.render(text, True, (255, 255, 255), (15, 18, 24))
     screen.blit(label, (10, 10))
@@ -60,6 +64,8 @@ def main() -> None:
         temperature_noise = NoiseGenerator(seed_manager.derive_seed("temperature"), scale=70.0)
         moisture_noise = NoiseGenerator(seed_manager.derive_seed("moisture"), scale=70.0)
         biome_gen = BiomeGenerator(elevation_noise, temperature_noise, moisture_noise)
+        world_manager = WorldManager(biome_gen)
+
         while running:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -77,9 +83,11 @@ def main() -> None:
             if dx != 0 or dy != 0:
                 camera.move(dx, dy, dt)
 
+            world_manager.update(camera.x, camera.y)
+
             screen.fill(BG_COLOR)
-            draw_biome_preview(screen, camera, biome_gen)
-            draw_hud(screen, font, camera, biome_gen)
+            draw_world(screen, camera, world_manager)
+            draw_hud(screen, font, camera, world_manager)
             pygame.display.flip()
 
             dt = clock.tick(FPS) / 1000.0
